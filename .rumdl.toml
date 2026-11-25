@@ -1,0 +1,8 @@
+[global]
+editorconfig = true
+disable = ["MD013", "MD033", "MD041"]
+extend-enable = ["MD060", "MD063"]
+flavor = "gfm"
+
+[MD044]
+names = ["Noirpass", "NixOS", "Arch Linux"]
