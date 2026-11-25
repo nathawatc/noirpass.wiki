@@ -18,7 +18,7 @@ or sync.
 
 ## Quick Start
 
-1. Install Noirpass - see [Installation](Installation) (or [NixOS Flake](NixOS-Flake) for NixOS).
+1. Install Noirpass — see [Installation](Installation) (or [NixOS Flake](NixOS-Flake) for NixOS).
 2. Initialize with your primary OpenPGP key's public certificate:
 
    ```sh
@@ -29,9 +29,13 @@ or sync.
 
 3. Use any Secret Service client (D-Bus starts Noirpass on demand; do not enable `noirpass.service`).
 
-## Pages
+## Reference & Guides
 
+- **CLI reference:** `man noirpass`
+  ([`man/noirpass.1`](https://github.com/nathawatc/noirpass/blob/main/man/noirpass.1))
+- **Config reference:** `man noirpass.toml`
+  ([`man/noirpass.toml.5`](https://github.com/nathawatc/noirpass/blob/main/man/noirpass.toml.5))
 - [Installation](Installation) — Nix, Arch Linux (AUR), and source builds
-- [Configuration](Configuration) — Store paths, `config.toml`, `idle_exit`, and maintenance commands
+- [Configuration](Configuration) — Custom store systemd rules, `session` limits, and maintenance workflow
 - [NixOS Flake](NixOS-Flake) — Declarative flake setup, overrides, and updates
 - [Troubleshooting](Troubleshooting) — Common startup, keyring conflict, and busy-store fixes

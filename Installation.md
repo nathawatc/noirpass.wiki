@@ -1,4 +1,4 @@
-Session D-Bus starts Noirpass on demand.
+Session D-Bus starts Noirpass on demand. Do not enable `noirpass.service`.
 
 ## Nix
 

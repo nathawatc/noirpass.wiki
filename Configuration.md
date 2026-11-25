@@ -1,65 +1,43 @@
-Full reference is installed as `man noirpass` (`noirpass(1)`) and `man noirpass.toml`
-(`noirpass.toml(5)`).
+Authoritative reference for CLI flags, subcommands, environment variables, store paths, and
+`config.toml` settings (`idle_exit` and managed fields) is installed with Noirpass:
 
-## Store Location
+- `man noirpass` ([`man/noirpass.1`](https://github.com/nathawatc/noirpass/blob/main/man/noirpass.1))
+- `man noirpass.toml` ([`man/noirpass.toml.5`](https://github.com/nathawatc/noirpass/blob/main/man/noirpass.toml.5))
 
-Store resolution order (first match wins):
+This page covers operational notes not repeated in the man pages.
 
-1. `--store-dir <DIR>`
-2. `NOIRPASS_STORE=<DIR>`
-3. `$XDG_DATA_HOME/noirpass` (when absolute)
-4. `~/.local/share/noirpass`
+## Custom Store Paths with `systemd`
 
-Use the same store path for both the daemon and CLI maintenance commands. Stores outside
-`%h/.local/share` require a systemd override adding the store's parent to `ReadWritePaths=`.
+Use the same store path (`--store-dir` or `NOIRPASS_STORE`) for both the daemon and CLI maintenance
+commands. The default hardened `noirpass.service` permits writes only under `%h/.local/share`; a
+store outside that directory requires a systemd override adding the store's parent directory to
+`ReadWritePaths=`. See [NixOS Flake](NixOS-Flake#custom-store-or-idle-timeout) for an override
+example.
 
-## `config.toml`
+## Temporary `session` Collection
 
-Created by `noirpass init --recipient <FILE|->` inside the store directory (`0600` inside `0700`).
-Recipient fields (`version`, `recipient_fingerprint`, `recipient_cert`) are managed by Noirpass;
-edit only `idle_exit`.
+Temporary secrets live in zeroizing memory until deleted or daemon exit and keep the daemon alive
+past `idle_exit`. Disconnecting a client does not delete its temporary items.
 
-### `idle_exit`
+- Capacity: up to 256 items, 16 MiB total, and 1 MiB per secret.
+- Host memory, swap, and desktop-session security still apply. Lock your desktop when unattended.
 
-Controls daemon exit once no handler is active, no transport session is open, and the temporary
-`session` collection is empty:
+## Maintenance Workflow
 
-| Value | Behavior |
-| ---: | :--- |
-| `-1` | Keep running until signal (`SIGINT`/`SIGTERM`), bus disconnect, or fatal store error |
-| `0` | Exit after the first completed Noirpass application handler |
-| `> 0` | Exit after this many inactive seconds (default: `300`) |
-
-- Override for one daemon run with `--idle-exit <VALUE>`.
-- Re-running `noirpass init` for the same primary key preserves `idle_exit`.
-- Temporary secrets in `session` keep the daemon alive until deleted or daemon exit (bounded to
-  256 items, 16 MiB total, 1 MiB per secret).
-- `zbus`-handled calls (`Peer.Ping`, `Introspectable.Introspect`) do not count as activity.
-
-```toml
-# Examples:
-idle_exit = 0    # exit right after first completed handler
-idle_exit = -1   # never idle-exit
-idle_exit = 600  # exit after 10 inactive minutes
-```
-
-## Maintenance Commands
-
-| Command | Purpose |
-| :--- | :--- |
-| `noirpass init --recipient <FILE\|->` | Initialize store or refresh cert for the same primary key |
-| `noirpass deinit` | Permanently delete Noirpass state (interactive TTY, 2 confirmations, no `--yes`) |
-| `noirpass status` | Check config, recipient cert, store health, and `gpg-agent` key access |
-| `noirpass list` | List indexed items without decrypting |
-| `noirpass delete <ID> [--yes]` | Delete one item and its ciphertext |
-| `noirpass check [--yes]` | Check metadata/ciphertext integrity and offer repairs |
-
-Stop the daemon before exclusive maintenance (`init`, `check`, `delete`, `deinit`):
+Stop the daemon before maintenance commands requiring exclusive store access (`init`, `check`,
+`delete`, `deinit`):
 
 ```sh
 systemctl --user stop noirpass.service
 noirpass check
 ```
 
-Back up the store directory before repairs or upgrades. Changing primary OpenPGP keys requires
-`noirpass deinit` (which deletes saved data) followed by `noirpass init`.
+D-Bus reactivates Noirpass when an application next requests secrets.
+
+- Back up the complete store directory before repairs or upgrades.
+- Keep your original OpenPGP secret key; losing it makes persistent values unrecoverable.
+- Refreshing the certificate for the same primary key is supported via `noirpass init`. Changing
+  primary keys requires `noirpass deinit` (which permanently deletes saved data) and a fresh `init`.
+- `deinit` requires an interactive TTY and two explicit confirmations with no `--yes` bypass.
+- Unknown or unowned files in the store directory remain untouched.
+- A client timeout does not cancel an admitted write; check its result before retrying.
